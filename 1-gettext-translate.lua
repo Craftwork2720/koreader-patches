@@ -523,9 +523,59 @@ local pt_BR = {
     ["Hide status bar in night mode"]              = "Ocultar barra de status no modo noturno",
 }
 
+
+-- ============================================================
+-- Russian (ru)
+-- Generic labels (Cancel, Add, Remove, Set, Clear, History,
+-- Statistics…) already come from KOReader's own ru .po.
+-- ============================================================
+local ru = {
+
+    -- === 2-incognito.lua / incognito.koplugin ===
+    ["Open Incognito"]                             = "Открыть в режиме инкогнито",
+    ["Incognito"]                                  = "Инкогнито",
+    ["Incognito: document reload suppressed"]      = "Инкогнито: перезагрузка документа отключена",
+    ["Opens books in incognito mode — no reading history, no progress saved, no document settings written to disk, no reading statistics recorded."] = "Открывает книги в режиме инкогнито — без сохранения истории чтения, прогресса, настроек документов на диске и статистики чтения.",
+
+    -- === 2-exclude-folders.lua ===
+    ["Excluded from History"]                      = "Исключено из истории",
+    ["Excluded from Statistics"]                   = "Исключено из статистики",
+    ["Exclude from History & Statistics"]          = "Исключить из истории и статистики",
+    ["Exclude this book…"]                         = "Исключить эту книгу…",
+    ["Exclude folder"]                             = "Исключить папку",
+    ["＋ Add folder path…"]                        = "＋ Добавить путь к папке…",
+    ["Remove from exclusion list?"]                = "Убрать из списка исключений?",
+    ["(nothing excluded yet)"]                     = "(пока ничего не исключено)",
+    ["Already in the list."]                       = "Уже есть в списке.",
+    ["Any path fragment will match — e.g. 'Comics' excludes all folders and files containing that name."] = "Достаточно указать часть пути — например, 'Comics' исключит все папки и файлы, содержащие это название.",
+    ["/path/to/folder"]                            = "/путь/к/папке",
+    ["file"]                                       = "файл",
+    ["folder"]                                     = "папка",
+    ["✓ Ignored in History"]                       = "✓ Не учитывается в истории",
+    ["Ignore in History"]                          = "Не учитывать в истории",
+    ["✓ Ignored in Statistics"]                    = "✓ Не учитывается в статистике",
+    ["Ignore in Statistics"]                       = "Не учитывать в статистике",
+    [" added to exclusion list. Existing entries will be removed on next History open."] = " добавлено в список исключений. Существующие записи будут удалены при следующем открытии истории.",
+    ["Change will take effect after reopening the book."] = "Изменение вступит в силу после повторного открытия книги.",
+
+    -- === 2-physical-page-count.lua ===
+    ["Match printed page numbers"]                 = "Сопоставить с номерами страниц в печатной книге",
+    ["Match printed page numbers…"]                = "Сопоставить с номерами страниц в печатной книге…",
+    ["Enter the number of pages in the physical book.\nKOReader will calculate characters per page automatically."] = "Введите количество страниц в печатной книге.\nKOReader автоматически рассчитает количество символов на страницу.",
+    ["Calculating page numbers…\nThis may take a moment, please wait."] = "Вычисление номеров страниц…\nЭто может занять некоторое время. Пожалуйста, подождите.",
+
+    -- === 2-hide-status-bar.lua ===
+    ["Hide status bar"]                            = "Скрыть строку состояния",
+    ["Show status bar"]                            = "Показать строку состояния",
+    ["Toggle status bar visibility"]               = "Переключить видимость строки состояния",
+    ["Hide status bar in night mode"]              = "Скрывать строку состояния в ночном режиме",
+}
+
+
 local catalogs = {
     pl    = pl,
     pt_BR = pt_BR,
+    ru    = ru, 
 }
 
 local function inject()
