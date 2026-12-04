@@ -14,6 +14,16 @@ if ok_rh and ReadHistory then
         return orig_addItem(self, file, ts, no_flush)
     end
 
+    -- ReaderUI:onClose always calls this: it rewrites hist[1].time and flushes.
+    -- In incognito the incognito book is not in history, so hist[1] is the
+    -- previous book (or nil on a fresh device). Skip it to avoid touching that
+    -- entry or crashing on an empty history.
+    local orig_updateLastBookTime = ReadHistory.updateLastBookTime
+    ReadHistory.updateLastBookTime = function(self, no_flush)
+        if M._active then return end
+        return orig_updateLastBookTime(self, no_flush)
+    end
+
     local orig_reload = ReadHistory.reload
     ReadHistory.reload = function(self, force_read)
         orig_reload(self, force_read)
@@ -27,6 +37,17 @@ if ok_rh and ReadHistory then
         if #filtered ~= #self.hist then
             self.hist = filtered
         end
+    end
+end
+
+-- ReaderUI:onClose also bumps the book's access time in every collection it
+-- belongs to. In incognito, leave that untouched too.
+local ok_rc, ReadCollection = pcall(require, "readcollection")
+if ok_rc and ReadCollection then
+    local orig_updateCollectionTime = ReadCollection.updateLastBookTime
+    ReadCollection.updateLastBookTime = function(self, file)
+        if M._active then return end
+        return orig_updateCollectionTime(self, file)
     end
 end
 
