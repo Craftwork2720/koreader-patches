@@ -16,7 +16,7 @@ Keep selected folders or files out of Reading History and Statistics.
 <picture><img src="screenshots/2-exclude-folders-2.png" width="300"></picture>
 
 - **Long-press** a folder or file in File Manager to exclude it.
-- **Tools → Exclude Folders & Files** shows the full list, where you can add or remove entries.
+- **Tools → Exclude from History & Statistics** shows the full list, where you can add or remove entries.
 - **Tools → Exclude this book…** excludes the book you are reading.
 - Folders match by partial name (`Manga` excludes every path containing it), files match exactly. Matching is case-sensitive.
 - A file inside an excluded folder is greyed out, because the exclusion comes from the folder.
