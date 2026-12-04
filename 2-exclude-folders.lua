@@ -76,6 +76,15 @@ local function isDirectMatch(filepath, list)
     return false
 end
 
+-- Keep the cached menu order stable: setUpdateItemTable runs on every menu
+-- open, so insert each id only once.
+local function insertOnce(list, pos, id)
+    for _, v in ipairs(list) do
+        if v == id then return end
+    end
+    table.insert(list, pos, id)
+end
+
 local ok_rh, ReadHistory = pcall(require, "readhistory")
 if ok_rh and ReadHistory then
     local logger = require("logger")
@@ -409,7 +418,7 @@ UIManager:scheduleIn(0, function()
                 break
             end
         end
-        table.insert(order.tools, pos, "exclude_folders")
+        insertOnce(order.tools, pos, "exclude_folders")
         self_menu.menu_items.exclude_folders = {
             text     = _("Exclude from History & Statistics"),
             callback = function()
@@ -431,7 +440,7 @@ UIManager:scheduleIn(0, function()
                 break
             end
         end
-        table.insert(order.tools, pos, "exclude_current_book")
+        insertOnce(order.tools, pos, "exclude_current_book")
         self_menu.menu_items.exclude_current_book = {
             text = _("Exclude this book…"),
             sub_item_table = {
