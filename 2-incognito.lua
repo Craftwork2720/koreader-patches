@@ -92,44 +92,91 @@ UIManager:scheduleIn(0, function()
     end
 end)
 
-UIManager:scheduleIn(0, function()
-    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-    if not ok_fm or not FileManager then return end
+-- Register the long-press dialog buttons now, before plugins are loaded:
+-- ink-away registers its row on the FileManager *instance*, which shadows a
+-- class-level list registered later from a scheduled callback (issue #4).
+local function row_func(file, is_file)
+    if not is_file then return nil end
+    return {
+        {
+            text = _("Open Incognito"),
+            callback = function()
+                M._active = true
+                M._file   = file
+                local dialog = UIManager:getTopmostVisibleWidget()
+                if dialog then UIManager:close(dialog) end
+                UIManager:scheduleIn(0.1, function()
+                    require("apps/reader/readerui"):showReader(file)
+                end)
+            end,
+        },
+    }
+end
 
-    local function row_func(file, is_file)
-        if not is_file then return nil end
-        return {
-            {
-                text = _("Open Incognito"),
-                callback = function()
-                    M._active = true
-                    M._file   = file
-                    local dialog = UIManager:getTopmostVisibleWidget()
-                    if dialog then UIManager:close(dialog) end
-                    UIManager:scheduleIn(0.1, function()
-                        require("apps/reader/readerui"):showReader(file)
-                    end)
-                end,
-            },
-        }
-    end
-
+local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+if ok_fm and FileManager then
+    -- Register early: the class-level list then exists before plugins load, so
+    -- ink-away (and anything else registering on the FileManager instance)
+    -- inherits it instead of shadowing it.
     FileManager.addFileDialogButtons(FileManager, "incognito", row_func)
+
+    local dialog_classes = { FileManager }
 
     local ok_fmh, FileManagerHistory = pcall(require, "apps/filemanager/filemanagerhistory")
     if ok_fmh and FileManagerHistory then
         FileManager.addFileDialogButtons(FileManagerHistory, "incognito", row_func)
+        dialog_classes[#dialog_classes + 1] = FileManagerHistory
     end
 
     local ok_fmc, FileManagerCollection = pcall(require, "apps/filemanager/filemanagercollection")
     if ok_fmc and FileManagerCollection then
         FileManager.addFileDialogButtons(FileManagerCollection, "incognito", row_func)
+        dialog_classes[#dialog_classes + 1] = FileManagerCollection
     end
 
     local ok_fms, FileManagerFileSearcher = pcall(require, "apps/filemanager/filemanagerfilesearcher")
     if ok_fms and FileManagerFileSearcher then
         FileManager.addFileDialogButtons(FileManagerFileSearcher, "incognito", row_func)
+        dialog_classes[#dialog_classes + 1] = FileManagerFileSearcher
     end
-end)
+
+    -- Plugins add their rows during FileManager:init, so move ours after them:
+    -- the dialog keeps its familiar order (plugins first, then the patches:
+    -- exclude-folders, then incognito) whatever the plugin load order.
+    local function moveToEnd(t, id)
+        local by_pos = {}
+        for rid, pos in pairs(t.index or {}) do by_pos[pos] = rid end
+        local kept, moved = {}, {}
+        for i = 1, #t do
+            local entry = { id = by_pos[i], fn = t[i] }
+            if entry.id == id then
+                moved[#moved + 1] = entry
+            else
+                kept[#kept + 1] = entry
+            end
+        end
+        if #moved == 0 then return end
+        for i = #t, 1, -1 do t[i] = nil end
+        t.index = {}
+        for _, list in ipairs({ kept, moved }) do
+            for _, e in ipairs(list) do
+                t[#t + 1] = e.fn
+                if e.id then t.index[e.id] = #t end
+            end
+        end
+    end
+
+    local orig_FM_init = FileManager.init
+    FileManager.init = function(self, ...)
+        local ret = orig_FM_init(self, ...)
+        local rows = self.file_dialog_added_buttons
+        if rows then moveToEnd(rows, "incognito") end
+        for _, cls in ipairs(dialog_classes) do
+            local class_rows = cls.file_dialog_added_buttons
+            if class_rows then moveToEnd(class_rows, "incognito") end
+        end
+        return ret
+    end
+end
 
 return M

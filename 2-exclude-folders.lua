@@ -282,68 +282,109 @@ local function showExcludeMenu(active_tab, menu)
     end
 end
 
-UIManager:scheduleIn(0, function()
-    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
-    if not ok_fm or not FileManager then return end
+-- Register the long-press dialog button now, before plugins are loaded:
+-- ink-away registers its row on the FileManager *instance*, which shadows a
+-- class-level list registered later from a scheduled callback (issue #4).
+local function excludeFolderDialogRow(file, is_file)
+    local cfg = loadSettings()
 
-    FileManager:addFileDialogButtons("exclude_folders", function(file, is_file)
-        local cfg = loadSettings()
+    local hist_key = is_file and "history_files"    or "history"
+    local stat_key = is_file and "statistics_files" or "statistics"
 
-        local hist_key = is_file and "history_files"    or "history"
-        local stat_key = is_file and "statistics_files" or "statistics"
+    local in_history    = is_file and isExcludedFile(file, cfg.history_files)    or isExcludedBy(file, cfg.history)
+    local in_statistics = is_file and isExcludedFile(file, cfg.statistics_files) or isExcludedBy(file, cfg.statistics)
 
-        local in_history    = is_file and isExcludedFile(file, cfg.history_files)    or isExcludedBy(file, cfg.history)
-        local in_statistics = is_file and isExcludedFile(file, cfg.statistics_files) or isExcludedBy(file, cfg.statistics)
+    local direct_history    = is_file and isExcludedFile(file, cfg.history_files)    or isDirectMatch(file, cfg.history)
+    local direct_statistics = is_file and isExcludedFile(file, cfg.statistics_files) or isDirectMatch(file, cfg.statistics)
 
-        local direct_history    = is_file and isExcludedFile(file, cfg.history_files)    or isDirectMatch(file, cfg.history)
-        local direct_statistics = is_file and isExcludedFile(file, cfg.statistics_files) or isDirectMatch(file, cfg.statistics)
+    local inh_history    = in_history    and not direct_history
+    local inh_statistics = in_statistics and not direct_statistics
+    local kind           = is_file and _("file") or _("folder")
 
-        local inh_history    = in_history    and not direct_history
-        local inh_statistics = in_statistics and not direct_statistics
-        local kind           = is_file and _("file") or _("folder")
-
-        local function toggleList(list_key, is_excluded)
-            local c = loadSettings()
-            if is_excluded then
-                for i, v in ipairs(c[list_key]) do
-                    if normalizePath(v) == normalizePath(file) then
-                        table.remove(c[list_key], i); break
-                    end
+    local function toggleList(list_key, is_excluded)
+        local c = loadSettings()
+        if is_excluded then
+            for i, v in ipairs(c[list_key]) do
+                if normalizePath(v) == normalizePath(file) then
+                    table.remove(c[list_key], i); break
                 end
-            else
-                local entry = (not is_file and file:sub(-1) ~= "/") and (file .. "/") or file
-                addToList(c[list_key], entry)
             end
-            saveSettings(c)
+        else
+            local entry = (not is_file and file:sub(-1) ~= "/") and (file .. "/") or file
+            addToList(c[list_key], entry)
+        end
+        saveSettings(c)
+    end
+
+    return {
+        {
+            text    = in_history and _("✓ Ignored in History") or _("Ignore in History"),
+            enabled = not inh_history,
+            callback = function()
+                local dialog = UIManager:getTopmostVisibleWidget()
+                if dialog then UIManager:close(dialog) end
+                toggleList(hist_key, in_history)
+                if not in_history then
+                    UIManager:show(InfoMessage:new{
+                        text = kind .. _(" added to exclusion list. Existing entries will be removed on next History open."),
+                    })
+                end
+            end,
+        },
+        {
+            text    = in_statistics and _("✓ Ignored in Statistics") or _("Ignore in Statistics"),
+            enabled = not inh_statistics,
+            callback = function()
+                local dialog = UIManager:getTopmostVisibleWidget()
+                if dialog then UIManager:close(dialog) end
+                toggleList(stat_key, in_statistics)
+            end,
+        },
+    }
+end
+
+do
+    local ok_fm, FileManager = pcall(require, "apps/filemanager/filemanager")
+    if ok_fm and FileManager then
+        FileManager:addFileDialogButtons("exclude_folders", excludeFolderDialogRow)
+
+        -- Plugins register their rows during FileManager:init, so move ours
+        -- after them: the dialog keeps its old order (plugins first, then us)
+        -- while the early registration above still prevents shadowing.
+        local function moveToEnd(t, id)
+            local by_pos = {}
+            for rid, pos in pairs(t.index or {}) do by_pos[pos] = rid end
+            local kept, moved = {}, {}
+            for i = 1, #t do
+                local entry = { id = by_pos[i], fn = t[i] }
+                if entry.id == id then
+                    moved[#moved + 1] = entry
+                else
+                    kept[#kept + 1] = entry
+                end
+            end
+            if #moved == 0 then return end
+            for i = #t, 1, -1 do t[i] = nil end
+            t.index = {}
+            for _, list in ipairs({ kept, moved }) do
+                for _, e in ipairs(list) do
+                    t[#t + 1] = e.fn
+                    if e.id then t.index[e.id] = #t end
+                end
+            end
         end
 
-        return {
-            {
-                text    = in_history and _("✓ Ignored in History") or _("Ignore in History"),
-                enabled = not inh_history,
-                callback = function()
-                    local dialog = UIManager:getTopmostVisibleWidget()
-                    if dialog then UIManager:close(dialog) end
-                    toggleList(hist_key, in_history)
-                    if not in_history then
-                        UIManager:show(InfoMessage:new{
-                            text = kind .. _(" added to exclusion list. Existing entries will be removed on next History open."),
-                        })
-                    end
-                end,
-            },
-            {
-                text    = in_statistics and _("✓ Ignored in Statistics") or _("Ignore in Statistics"),
-                enabled = not inh_statistics,
-                callback = function()
-                    local dialog = UIManager:getTopmostVisibleWidget()
-                    if dialog then UIManager:close(dialog) end
-                    toggleList(stat_key, in_statistics)
-                end,
-            },
-        }
-    end)
+        local orig_FM_init = FileManager.init
+        FileManager.init = function(self, ...)
+            local ret = orig_FM_init(self, ...)
+            local rows = self.file_dialog_added_buttons
+            if rows then moveToEnd(rows, "exclude_folders") end
+            return ret
+        end
+    end
+end
 
+UIManager:scheduleIn(0, function()
     local FileManagerMenu = require("apps/filemanager/filemanagermenu")
 
     local ok_fh, FileManagerHistory = pcall(require, "apps/filemanager/filemanagerhistory")
