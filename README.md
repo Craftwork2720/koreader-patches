@@ -97,6 +97,12 @@ Manga reader for `.cbz` files with OPDS streaming (Komga, Suwayomi, Kavita).
 
 [![Download meguru.koplugin.zip](https://img.shields.io/badge/Download-meguru.koplugin.zip-735DA8?style=for-the-badge&logo=github&logoColor=white&labelColor=1f2328)](https://github.com/Craftwork2720/meguru/releases/latest/download/meguru.koplugin.zip)
 
+### [magnifier.koplugin](https://github.com/Craftwork2720/magnifier.koplugin)
+
+Long-press a fixed-layout page (PDF, CBZ, manga) to magnify the spot under your finger.
+
+[![Download magnifier.koplugin.zip](https://img.shields.io/badge/Download-magnifier.koplugin.zip-B45309?style=for-the-badge&logo=github&logoColor=white&labelColor=1f2328)](https://github.com/Craftwork2720/magnifier.koplugin/releases/latest/download/magnifier.koplugin.zip)
+
 ### [dufs.koplugin](https://github.com/Craftwork2720/dufs.koplugin)
 
 Manage the files on your e-reader from any browser on the same network.
